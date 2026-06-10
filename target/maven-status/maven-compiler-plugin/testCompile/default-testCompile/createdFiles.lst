@@ -1,0 +1,3 @@
+com\tbs\ticketbooking\integration\ConcurrentBookingIntegrationTest.class
+com\tbs\ticketbooking\JwtTokenProviderTest.class
+com\tbs\ticketbooking\service\BookingServiceImplTest.class

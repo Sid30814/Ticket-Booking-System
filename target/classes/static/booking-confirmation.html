@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Booking Confirmed · TicketHub</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#0a0a0f;color:#fff;min-height:100vh;display:flex;flex-direction:column;}
+:root{--red:#e50914;--red-dark:#b20710;--gold:#f5c518;--green:#00c864;--border:rgba(255,255,255,0.1);--glass:rgba(255,255,255,0.04);}
+
+nav{background:rgba(10,10,15,0.95);backdrop-filter:blur(20px);padding:0 5%;height:65px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.logo{font-size:1.6rem;font-weight:800;color:var(--red);letter-spacing:-1px;text-decoration:none;}
+.logo span{color:#fff;}
+
+.content{flex:1;display:flex;align-items:center;justify-content:center;padding:2rem 5%;position:relative;overflow:hidden;}
+.bg-glow{position:absolute;top:-10%;left:20%;width:600px;height:600px;background:radial-gradient(circle,rgba(0,200,100,0.08) 0%,transparent 70%);pointer-events:none;z-index:0;}
+
+.success-container{position:relative;z-index:1;width:100%;max-width:500px;animation:fadeIn 0.5s ease-out;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+.success-badge{text-align:center;margin-bottom:1.5rem;}
+.success-icon{width:70px;height:70px;background:rgba(0,200,100,0.1);border:2px solid var(--green);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:2rem;color:var(--green);margin-bottom:1rem;box-shadow:0 0 20px rgba(0,200,100,0.2);animation:scaleUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);}
+@keyframes scaleUp{from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;}}
+.success-badge h1{font-size:1.8rem;font-weight:800;}
+.success-badge p{color:#888;font-size:.9rem;margin-top:.3rem;}
+
+/* TICKET CARD DESIGN */
+.ticket{background:var(--glass);border:1px solid var(--border);border-radius:20px;backdrop-filter:blur(20px);overflow:hidden;position:relative;}
+.ticket::before, .ticket::after{content:'';position:absolute;width:24px;height:24px;background:#0a0a0f;border-radius:50%;top:60%;z-index:2;border:1px solid var(--border);}
+.ticket::before{left:-13px;}
+.ticket::after{right:-13px;}
+
+.ticket-main{padding:2rem;border-bottom:2px dashed rgba(255,255,255,0.15);position:relative;}
+.ticket-event-emoji{font-size:3rem;margin-bottom:1rem;}
+.ticket-event-name{font-size:1.4rem;font-weight:800;margin-bottom:.5rem;}
+.ticket-event-venue{font-size:.9rem;color:#ccc;display:flex;align-items:center;gap:.4rem;margin-bottom:.4rem;}
+.ticket-event-venue i{color:var(--red);}
+.ticket-event-date{font-size:.9rem;color:#ccc;display:flex;align-items:center;gap:.4rem;}
+.ticket-event-date i{color:var(--red);}
+
+.ticket-stub{padding:2rem;background:rgba(255,255,255,0.01);display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+.stub-item{display:flex;flex-direction:column;}
+.stub-label{font-size:.75rem;color:#666;text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem;}
+.stub-value{font-size:.95rem;font-weight:600;}
+.stub-value.seats{color:#fff;display:flex;flex-wrap:wrap;gap:.3rem;}
+.seat-badge{background:rgba(255,255,255,0.08);border:1px solid var(--border);padding:.15rem .5rem;border-radius:4px;font-size:.8rem;font-weight:600;}
+
+.price-row{grid-column: span 2;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:1rem;margin-top:.5rem;}
+.price-val{font-size:1.5rem;font-weight:800;color:var(--gold);}
+
+.actions{display:flex;gap:1rem;margin-top:2rem;}
+.btn-home{flex:1;background:var(--red);color:#fff;border:none;border-radius:12px;padding:1rem;font-size:.95rem;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;transition:.2s;}
+.btn-home:hover{background:var(--red-dark);transform:translateY(-1px);}
+.btn-print{background:var(--glass);color:#fff;border:1px solid var(--border);border-radius:12px;padding:1rem 1.5rem;font-size:.95rem;font-weight:600;cursor:pointer;transition:.2s;}
+.btn-print:hover{background:rgba(255,255,255,0.08);}
+
+footer{background:#050508;border-top:1px solid var(--border);padding:1.5rem 5%;text-align:center;color:#555;font-size:.85rem;}
+
+@media(max-width:480px){
+  .ticket::before, .ticket::after{display:none;}
+  .ticket-stub{grid-template-columns:1fr;}
+  .price-row{grid-column: span 1;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">Ticket<span>Hub</span></a>
+</nav>
+
+<div class="content">
+  <div class="bg-glow"></div>
+  
+  <div class="success-container">
+    <div class="success-badge">
+      <div class="success-icon"><i class="fas fa-check"></i></div>
+      <h1>Booking Confirmed!</h1>
+      <p>Your tickets have been reserved and payment was processed successfully.</p>
+    </div>
+    
+    <div class="ticket" id="ticket">
+      <div class="ticket-main">
+        <div class="ticket-event-emoji" id="eventEmoji">🎵</div>
+        <h2 class="ticket-event-name" id="eventName">-</h2>
+        <div class="ticket-event-venue"><i class="fas fa-map-marker-alt"></i><span id="eventVenue">-</span></div>
+        <div class="ticket-event-date"><i class="fas fa-calendar-alt"></i><span id="eventDate">-</span></div>
+      </div>
+      
+      <div class="ticket-stub">
+        <div class="stub-item">
+          <span class="stub-label">Booking ID</span>
+          <span class="stub-value" id="bookingId" style="font-family:monospace;font-size:.85rem;">-</span>
+        </div>
+        <div class="stub-item">
+          <span class="stub-label">Payment Ref</span>
+          <span class="stub-value" id="paymentRef" style="font-family:monospace;font-size:.85rem;">-</span>
+        </div>
+        <div class="stub-item" style="grid-column: span 2;">
+          <span class="stub-label">Reserved Seats</span>
+          <div class="stub-value seats" id="reservedSeats">
+            <!-- Seat badges will go here -->
+          </div>
+        </div>
+        <div class="price-row">
+          <span class="stub-label" style="font-size:.9rem;color:#aaa;">Amount Paid</span>
+          <span class="price-val" id="totalPaid">₹-</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="actions">
+      <a href="index.html" class="btn-home"><i class="fas fa-home"></i> &nbsp;Back to Home</a>
+      <button class="btn-print" onclick="window.print()"><i class="fas fa-print"></i></button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>© 2025 TicketHub · All rights reserved · Enjoy your event!</p>
+</footer>
+
+<script>
+function loadBookingDetails() {
+  const dataStr = sessionStorage.getItem('lastBooking');
+  if (!dataStr) {
+    window.location.href = 'index.html';
+    return;
+  }
+  
+  const booking = JSON.parse(dataStr);
+  
+  const EMOJIS = {'concert':'🎵','sports':'⚽','theatre':'🎭','comedy':'😂','festival':'🎪'};
+  
+  document.getElementById('eventEmoji').textContent = EMOJIS[booking.category] || '🎫';
+  document.getElementById('eventName').textContent = booking.eventName || 'Event Details';
+  document.getElementById('eventVenue').textContent = booking.venue || 'Event Venue';
+  
+  if (booking.eventDate) {
+    const d = new Date(booking.eventDate);
+    document.getElementById('eventDate').textContent = d.toLocaleDateString('en-IN', {
+      weekday: 'short', day: 'numeric', month: 'long', year: 'numeric'
+    }) + ' · ' + d.toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit'});
+  }
+  
+  document.getElementById('bookingId').textContent = booking.id || 'N/A';
+  document.getElementById('paymentRef').textContent = booking.paymentRef || 'N/A';
+  
+  const seatsList = document.getElementById('reservedSeats');
+  if (booking.seats && booking.seats.length) {
+    seatsList.innerHTML = booking.seats.map(s => `<span class="seat-badge">${s.seatNumber}</span>`).join('');
+  } else {
+    seatsList.innerHTML = '<span class="seat-badge">General Admission</span>';
+  }
+  
+  // Calculate total price
+  const basePrice = booking.seats && booking.seats.length 
+    ? booking.seats.reduce((sum, s) => sum + Number(s.price || 0), 0)
+    : 0;
+  const convenienceFee = Math.round(basePrice * 0.03);
+  const total = basePrice + convenienceFee;
+  
+  document.getElementById('totalPaid').textContent = '₹' + total.toLocaleString('en-IN');
+}
+
+loadBookingDetails();
+</script>
+</body>
+</html>

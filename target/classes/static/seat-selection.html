@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Select Seats · TicketHub</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#0a0a0f;color:#fff;min-height:100vh;}
+:root{--red:#e50914;--red-dark:#b20710;--gold:#f5c518;--border:rgba(255,255,255,0.1);}
+
+nav{background:rgba(10,10,15,0.95);backdrop-filter:blur(20px);padding:0 5%;height:65px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;border-bottom:1px solid var(--border);}
+.logo{font-size:1.6rem;font-weight:800;color:#e50914;letter-spacing:-1px;text-decoration:none;}
+.logo span{color:#fff;}
+.back-btn{display:flex;align-items:center;gap:.5rem;color:#aaa;text-decoration:none;font-size:.9rem;transition:.2s;}
+.back-btn:hover{color:#fff;}
+
+.event-header{background:linear-gradient(135deg,#0f0f1a,#1a0a0a);border-bottom:1px solid var(--border);padding:2rem 5%;}
+.event-header-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:2rem;}
+.event-emoji{font-size:4rem;filter:drop-shadow(0 0 20px rgba(229,9,20,0.4));}
+.event-details h1{font-size:1.8rem;font-weight:800;margin-bottom:.5rem;}
+.event-meta{display:flex;flex-wrap:wrap;gap:1.2rem;color:#aaa;font-size:.9rem;}
+.event-meta span{display:flex;align-items:center;gap:.4rem;}
+.event-meta i{color:var(--red);}
+.event-price{margin-left:auto;text-align:right;}
+.event-price .price-from{font-size:.8rem;color:#888;}
+.event-price .price-val{font-size:2rem;font-weight:800;color:var(--gold);}
+
+.main{display:grid;grid-template-columns:1fr 360px;gap:2rem;padding:2rem 5%;max-width:1300px;margin:0 auto;}
+
+/* SCREEN */
+.stage-area{text-align:center;margin-bottom:2rem;}
+.screen{background:linear-gradient(180deg,rgba(229,9,20,0.3),rgba(229,9,20,0));height:6px;border-radius:50%;margin:0 auto 1.5rem;width:70%;box-shadow:0 0 30px rgba(229,9,20,0.4);}
+.screen-label{font-size:.75rem;color:#888;text-transform:uppercase;letter-spacing:2px;margin-bottom:1.5rem;}
+
+/* SEAT GRID */
+.seat-grid-container{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:16px;padding:1.5rem;overflow-x:auto;}
+.seat-section{margin-bottom:1.5rem;}
+.seat-section-label{font-size:.8rem;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem;}
+.seat-section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.seat-row{display:flex;align-items:center;gap:.4rem;margin-bottom:.4rem;justify-content:center;}
+.row-label{font-size:.7rem;color:#555;width:20px;text-align:center;flex-shrink:0;}
+.seat{width:30px;height:28px;border-radius:4px 4px 0 0;cursor:pointer;transition:.15s;border:none;font-size:.65rem;font-weight:700;flex-shrink:0;position:relative;}
+.seat:hover:not(.booked):not(.selected){transform:scale(1.15);z-index:1;}
+.seat.available{background:#2a2a4a;color:#888;}
+.seat.available:hover{background:#3a3a6a;color:#ccc;}
+.seat.selected{background:var(--red);color:#fff;box-shadow:0 0 10px rgba(229,9,20,0.5);}
+.seat.booked{background:#1a1a2a;color:#333;cursor:not-allowed;}
+.seat.premium{background:#1a2a1a;color:#00c864;}
+.seat.premium:hover:not(.booked):not(.selected){background:#2a3a2a;}
+.seat.premium.selected{background:#00c864;color:#fff;box-shadow:0 0 10px rgba(0,200,100,0.5);}
+
+/* LEGEND */
+.legend{display:flex;gap:1.5rem;justify-content:center;margin-top:1rem;flex-wrap:wrap;}
+.legend-item{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:#888;}
+.legend-dot{width:22px;height:20px;border-radius:3px 3px 0 0;}
+.legend-dot.available{background:#2a2a4a;}
+.legend-dot.selected{background:var(--red);}
+.legend-dot.booked{background:#1a1a2a;border:1px solid #333;}
+.legend-dot.premium{background:#1a2a1a;}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:1rem;}
+.summary-card{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:16px;padding:1.5rem;position:sticky;top:85px;}
+.summary-title{font-size:1rem;font-weight:700;margin-bottom:1.2rem;padding-bottom:.75rem;border-bottom:1px solid var(--border);}
+.summary-event{display:flex;gap:.75rem;align-items:center;margin-bottom:1rem;}
+.summary-event-emoji{font-size:1.8rem;}
+.summary-event-name{font-size:.9rem;font-weight:600;}
+.summary-event-venue{font-size:.8rem;color:#888;}
+.selected-seats-list{min-height:60px;margin-bottom:1rem;}
+.no-seats{text-align:center;color:#555;font-size:.85rem;padding:1rem 0;}
+.seat-chip{display:inline-flex;align-items:center;gap:.3rem;background:rgba(229,9,20,0.1);border:1px solid rgba(229,9,20,0.3);border-radius:6px;padding:.2rem .6rem;font-size:.8rem;margin:.2rem;font-weight:600;}
+.seat-chip button{background:none;border:none;color:#e50914;cursor:pointer;padding:0;margin-left:.2rem;font-size:.9rem;}
+.price-breakdown{border-top:1px solid var(--border);padding-top:1rem;margin-bottom:1rem;}
+.price-row{display:flex;justify-content:space-between;font-size:.85rem;color:#aaa;margin-bottom:.4rem;}
+.price-row.total{color:#fff;font-weight:700;font-size:1rem;padding-top:.5rem;border-top:1px solid var(--border);margin-top:.5rem;}
+.btn-book{width:100%;background:var(--red);color:#fff;border:none;border-radius:10px;padding:.9rem;font-size:1rem;font-weight:700;cursor:pointer;transition:.2s;font-family:inherit;}
+.btn-book:hover:not(:disabled){background:var(--red-dark);transform:translateY(-1px);}
+.btn-book:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.secure-note{text-align:center;font-size:.75rem;color:#555;margin-top:.75rem;display:flex;align-items:center;justify-content:center;gap:.3rem;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);z-index:200;display:none;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:#13131f;border:1px solid var(--border);border-radius:20px;padding:2rem;width:90%;max-width:420px;text-align:center;animation:modalIn .3s ease;}
+@keyframes modalIn{from{transform:scale(.9);opacity:0;}to{transform:scale(1);opacity:1;}}
+.modal-icon{font-size:3.5rem;margin-bottom:1rem;}
+.modal h2{font-size:1.4rem;font-weight:800;margin-bottom:.5rem;}
+.modal p{color:#aaa;font-size:.9rem;margin-bottom:1.5rem;}
+.modal-btns{display:flex;gap:1rem;}
+.btn-confirm{flex:1;background:var(--red);color:#fff;border:none;border-radius:10px;padding:.8rem;font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-cancel{flex:1;background:rgba(255,255,255,0.06);color:#ccc;border:1px solid var(--border);border-radius:10px;padding:.8rem;font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-cancel:hover{background:rgba(255,255,255,0.1);}
+
+/* LOADING */
+.page-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;gap:1rem;color:#666;}
+.spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,0.1);border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.toast{position:fixed;bottom:2rem;right:2rem;background:#1a1a2a;border:1px solid var(--border);padding:1rem 1.5rem;border-radius:10px;font-size:.9rem;z-index:999;transform:translateY(100px);opacity:0;transition:.3s;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{border-color:#00c864;color:#00c864;}
+.toast.error{border-color:var(--red);color:#ff6b6b;}
+
+@media(max-width:900px){.main{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo">Ticket<span>Hub</span></a>
+  <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i> Back to Events</a>
+</nav>
+
+<div class="event-header">
+  <div class="event-header-inner">
+    <div class="event-emoji" id="eventEmoji">🎵</div>
+    <div class="event-details">
+      <h1 id="eventName">Loading...</h1>
+      <div class="event-meta">
+        <span><i class="fas fa-map-marker-alt"></i><span id="eventVenue"></span></span>
+        <span><i class="fas fa-calendar"></i><span id="eventDate"></span></span>
+        <span><i class="fas fa-chair"></i><span id="eventSeats"></span> available</span>
+      </div>
+    </div>
+    <div class="event-price">
+      <div class="price-from">Starting from</div>
+      <div class="price-val" id="eventPrice">₹—</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- SEAT MAP -->
+  <div>
+    <div class="stage-area">
+      <div class="screen"></div>
+      <div class="screen-label">S T A G E / S C R E E N</div>
+    </div>
+    <div class="seat-grid-container" id="seatContainer">
+      <div class="page-loading"><div class="spinner"></div><span>Generating seat map...</span></div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot available"></div>Available</div>
+      <div class="legend-item"><div class="legend-dot selected"></div>Selected</div>
+      <div class="legend-item"><div class="legend-dot booked"></div>Booked</div>
+      <div class="legend-item"><div class="legend-dot premium"></div>Premium</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="summary-card">
+      <div class="summary-title">🎟 Booking Summary</div>
+      <div class="summary-event">
+        <div class="summary-event-emoji" id="sideEmoji">🎵</div>
+        <div>
+          <div class="summary-event-name" id="sideName">Loading...</div>
+          <div class="summary-event-venue" id="sideVenue"></div>
+        </div>
+      </div>
+      <div class="selected-seats-list" id="selectedList">
+        <div class="no-seats">Click on seats to select them</div>
+      </div>
+      <div class="price-breakdown">
+        <div class="price-row"><span id="seatsLabel">0 seats × ₹0</span><span id="subtotal">₹0</span></div>
+        <div class="price-row"><span>Convenience Fee</span><span id="fee">₹0</span></div>
+        <div class="price-row total"><span>Total</span><span id="total">₹0</span></div>
+      </div>
+      <button class="btn-book" id="bookBtn" disabled onclick="openModal()">
+        <i class="fas fa-ticket-alt"></i> Proceed to Pay
+      </button>
+      <div class="secure-note"><i class="fas fa-lock"></i> 100% Secure Booking</div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="modal-icon">🎟</div>
+    <h2>Confirm Booking</h2>
+    <p id="confirmText">You are about to book <strong></strong> seats for <strong></strong></p>
+    <div style="background:rgba(229,9,20,0.1);border:1px solid rgba(229,9,20,0.2);border-radius:10px;padding:1rem;margin-bottom:1.5rem;text-align:left;">
+      <div style="display:flex;justify-content:space-between;font-size:.85rem;color:#aaa;margin-bottom:.3rem;"><span>Seats</span><span id="mSeats">-</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:.85rem;color:#aaa;margin-bottom:.3rem;"><span>Subtotal</span><span id="mSubtotal">-</span></div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1rem;"><span>Total</span><span id="mTotal" style="color:#f5c518;">-</span></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" id="payBtn" onclick="doBooking()"><i class="fas fa-credit-card"></i> Pay & Book</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8080/api';
+const params = new URLSearchParams(location.search);
+const eventId = params.get('id');
+let event = null;
+let seats = [];
+let selectedSeats = [];
+
+const EMOJIS = {'concert':'🎵','sports':'⚽','theatre':'🎭','comedy':'😂','festival':'🎪'};
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function getToken() {
+  const t = localStorage.getItem('token');
+  if (!t) { window.location.href = 'login.html'; return null; }
+  return t;
+}
+
+// Load event
+async function loadEvent() {
+  try {
+    const res = await fetch(`${API}/events/${eventId}`);
+    if (res.ok) {
+      event = await res.json();
+    } else throw new Error();
+  } catch {
+    // Mock event
+    event = {id:eventId,name:'Arijit Singh Live',venue:'DY Patil Stadium, Mumbai',eventDate:'2025-08-15T19:00:00Z',price:1500,availableSeats:234,totalSeats:500,category:'concert'};
+  }
+  const d = new Date(event.eventDate || event.event_date);
+  const emoji = EMOJIS[event.category] || '🎫';
+  document.getElementById('eventEmoji').textContent = emoji;
+  document.getElementById('eventName').textContent = event.name;
+  document.getElementById('eventVenue').textContent = event.venue;
+  document.getElementById('eventDate').textContent = d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'long',year:'numeric'}) + ' · ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('eventSeats').textContent = event.availableSeats;
+  document.getElementById('eventPrice').textContent = '₹' + Number(event.price).toLocaleString('en-IN');
+  document.getElementById('sideName').textContent = event.name;
+  document.getElementById('sideVenue').textContent = event.venue;
+  document.getElementById('sideEmoji').textContent = emoji;
+  document.title = `${event.name} · TicketHub`;
+  loadSeats();
+}
+
+// Load / generate seats
+async function loadSeats() {
+  try {
+    const res = await fetch(`${API}/events/${eventId}/seats`);
+    if (res.ok) {
+      seats = await res.json();
+      renderSeats(seats);
+      return;
+    }
+  } catch {}
+  // Generate mock seat map
+  seats = generateMockSeats(event.totalSeats || 100, event.availableSeats || 80, event.price);
+  renderSeats(seats);
+}
+
+function generateMockSeats(total, available, basePrice) {
+  const all = [];
+  const rows = ['A','B','C','D','E','F','G','H','I','J'];
+  const seatsPerRow = Math.ceil(total / rows.length);
+  let bookedCount = total - available;
+  let seatNum = 1;
+  for (const row of rows) {
+    for (let s = 1; s <= seatsPerRow; s++) {
+      if (seatNum > total) break;
+      const isPremium = row <= 'B';
+      const isBooked = bookedCount > 0 && Math.random() < 0.25;
+      if (isBooked) bookedCount--;
+      all.push({
+        id: `seat-${row}${s}`,
+        seatNumber: `${row}${s}`,
+        section: isPremium ? 'Premium' : 'Standard',
+        seatType: isPremium ? 'PREMIUM' : 'STANDARD',
+        status: isBooked ? 'BOOKED' : 'AVAILABLE',
+        price: isPremium ? basePrice * 1.5 : basePrice,
+        row, col: s
+      });
+      seatNum++;
+    }
+  }
+  return all;
+}
+
+function renderSeats(allSeats) {
+  const container = document.getElementById('seatContainer');
+  const sections = {};
+  allSeats.forEach(s => {
+    const sec = s.section || s.seatType || 'Standard';
+    if (!sections[sec]) sections[sec] = [];
+    sections[sec].push(s);
+  });
+
+  container.innerHTML = '';
+  for (const [secName, secSeats] of Object.entries(sections)) {
+    const rows = {};
+    secSeats.forEach(s => {
+      const row = s.row || s.seatNumber?.charAt(0) || 'A';
+      if (!rows[row]) rows[row] = [];
+      rows[row].push(s);
+    });
+
+    const secDiv = document.createElement('div');
+    secDiv.className = 'seat-section';
+    secDiv.innerHTML = `<div class="seat-section-label">${secName === 'PREMIUM' || secName === 'Premium' ? '⭐ ' : ''}${secName}</div>`;
+
+    for (const [rowKey, rowSeats] of Object.entries(rows)) {
+      const rowDiv = document.createElement('div');
+      rowDiv.className = 'seat-row';
+      rowDiv.innerHTML = `<div class="row-label">${rowKey}</div>`;
+      rowSeats.forEach(seat => {
+        const btn = document.createElement('button');
+        btn.className = `seat ${seat.status === 'BOOKED' ? 'booked' : (seat.seatType === 'PREMIUM' ? 'premium' : 'available')}`;
+        btn.title = `Seat ${seat.seatNumber} · ₹${Number(seat.price || event.price).toLocaleString('en-IN')}`;
+        btn.textContent = seat.col || seat.seatNumber?.slice(1) || '';
+        btn.dataset.id = seat.id;
+        if (seat.status !== 'BOOKED') btn.onclick = () => toggleSeat(seat, btn);
+        rowDiv.appendChild(btn);
+      });
+      secDiv.appendChild(rowDiv);
+    }
+    container.appendChild(secDiv);
+  }
+}
+
+function toggleSeat(seat, btn) {
+  const idx = selectedSeats.findIndex(s => s.id === seat.id);
+  if (idx === -1) {
+    if (selectedSeats.length >= 8) { showToast('Maximum 8 seats per booking', 'error'); return; }
+    selectedSeats.push(seat);
+    btn.classList.add('selected');
+  } else {
+    selectedSeats.splice(idx, 1);
+    btn.classList.remove('selected');
+  }
+  updateSummary();
+}
+
+function updateSummary() {
+  const list = document.getElementById('selectedList');
+  if (!selectedSeats.length) {
+    list.innerHTML = '<div class="no-seats">Click on seats to select them</div>';
+    document.getElementById('bookBtn').disabled = true;
+    document.getElementById('seatsLabel').textContent = '0 seats × ₹0';
+    document.getElementById('subtotal').textContent = '₹0';
+    document.getElementById('fee').textContent = '₹0';
+    document.getElementById('total').textContent = '₹0';
+    return;
+  }
+  list.innerHTML = selectedSeats.map(s => `
+    <span class="seat-chip">
+      <i class="fas fa-chair"></i> ${s.seatNumber}
+      <button onclick="deselectSeat('${s.id}')">×</button>
+    </span>`).join('');
+  const subtotal = selectedSeats.reduce((sum, s) => sum + Number(s.price || event.price), 0);
+  const fee = Math.round(subtotal * 0.03);
+  const total = subtotal + fee;
+  document.getElementById('seatsLabel').textContent = `${selectedSeats.length} seat${selectedSeats.length>1?'s':''} × ₹${Number(event.price).toLocaleString('en-IN')}`;
+  document.getElementById('subtotal').textContent = '₹' + subtotal.toLocaleString('en-IN');
+  document.getElementById('fee').textContent = '₹' + fee.toLocaleString('en-IN');
+  document.getElementById('total').textContent = '₹' + total.toLocaleString('en-IN');
+  document.getElementById('bookBtn').disabled = false;
+}
+
+function deselectSeat(id) {
+  const seat = selectedSeats.find(s => s.id === id);
+  if (seat) {
+    selectedSeats = selectedSeats.filter(s => s.id !== id);
+    document.querySelectorAll('.seat').forEach(btn => {
+      if (btn.dataset.id === id) btn.classList.remove('selected');
+    });
+    updateSummary();
+  }
+}
+
+function openModal() {
+  const subtotal = selectedSeats.reduce((sum, s) => sum + Number(s.price || event.price), 0);
+  const fee = Math.round(subtotal * 0.03);
+  document.getElementById('mSeats').textContent = selectedSeats.map(s => s.seatNumber).join(', ');
+  document.getElementById('mSubtotal').textContent = '₹' + subtotal.toLocaleString('en-IN');
+  document.getElementById('mTotal').textContent = '₹' + (subtotal + fee).toLocaleString('en-IN');
+  document.getElementById('confirmModal').classList.add('show');
+}
+function closeModal() { document.getElementById('confirmModal').classList.remove('show'); }
+
+async function doBooking() {
+  const token = getToken();
+  if (!token) return;
+  const payBtn = document.getElementById('payBtn');
+  payBtn.disabled = true; payBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+  try {
+    const res = await fetch(`${API}/bookings/reserve`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization': `Bearer ${token}`},
+      body: JSON.stringify({eventId: eventId, seatIds: selectedSeats.map(s => s.id)})
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || 'Booking failed');
+    }
+    const booking = await res.json();
+    closeModal();
+    // Simulate payment confirmation
+    await fetch(`${API}/bookings/pay`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
+      body: JSON.stringify({bookingId: booking.id, paymentRef: 'PAY-' + Date.now()})
+    });
+    sessionStorage.setItem('lastBooking', JSON.stringify({...booking, eventName: event.name, venue: event.venue, seats: selectedSeats}));
+    window.location.href = 'booking-confirmation.html';
+  } catch(err) {
+    closeModal();
+    showToast(err.message || 'Booking failed. Please try again.', 'error');
+    payBtn.disabled = false; payBtn.innerHTML = '<i class="fas fa-credit-card"></i> Pay & Book';
+  }
+}
+
+loadEvent();
+</script>
+</body>
+</html>
