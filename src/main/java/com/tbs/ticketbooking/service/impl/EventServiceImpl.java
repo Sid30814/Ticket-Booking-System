@@ -36,9 +36,14 @@ public class EventServiceImpl {
     }
 
     @Transactional(readOnly = true)
-    public List<Seat> getAvailableSeats(UUID eventId) {
+    public List<Event> getAvailableSeats(UUID eventId) {
         getEventById(eventId); // validates event exists
         return seatRepository.findByEventIdAndStatus(eventId, Seat.SeatStatus.AVAILABLE);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Event> getShowtimesByTmdbId(Long tmdbId) {
+        return eventRepository.findByTmdbIdAndStatusOrderByEventDateAsc(tmdbId, Event.EventStatus.ACTIVE);
     }
 
     @CacheEvict(value = {"events", "event"}, allEntries = true)

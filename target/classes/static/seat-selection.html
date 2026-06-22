@@ -134,6 +134,38 @@ nav{background:rgba(10,10,15,0.95);backdrop-filter:blur(20px);padding:0 5%;heigh
 <div class="main">
   <!-- SEAT MAP -->
   <div>
+    <!-- MOVIE INFO -->
+    <div class="movie-info-card" id="movieInfoCard" style="display:none; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:16px; padding:1.5rem; margin-bottom:2rem;">
+      <h3 style="font-size:1.1rem; margin-bottom:.5rem;">Movie Overview</h3>
+      <p id="movieOverview" style="color:#aaa; font-size:.9rem; line-height:1.6; margin-bottom:1.5rem;"></p>
+      
+      <div style="display:flex; gap:2rem; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:.75rem;">
+          <div style="background:var(--red); color:#fff; width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.1rem;"><i class="fas fa-star"></i></div>
+          <div>
+            <div style="font-size:.7rem; color:#888; text-transform:uppercase; letter-spacing:1px;">Rating</div>
+            <div id="movieRating" style="font-weight:600; font-size:.95rem;">-</div>
+          </div>
+        </div>
+        
+        <div style="display:flex; align-items:center; gap:.75rem;">
+          <div style="background:rgba(255,255,255,0.1); color:#fff; width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.1rem;"><i class="fas fa-clock"></i></div>
+          <div>
+            <div style="font-size:.7rem; color:#888; text-transform:uppercase; letter-spacing:1px;">Runtime</div>
+            <div id="movieRuntime" style="font-weight:600; font-size:.95rem;">-</div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:.75rem;">
+          <div style="background:rgba(255,255,255,0.1); color:#fff; width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.1rem;"><i class="fas fa-users"></i></div>
+          <div>
+            <div style="font-size:.7rem; color:#888; text-transform:uppercase; letter-spacing:1px;">Cast</div>
+            <div id="movieCast" style="font-weight:600; font-size:.95rem;">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="stage-area">
       <div class="screen"></div>
       <div class="screen-label">S T A G E / S C R E E N</div>
@@ -241,6 +273,15 @@ async function loadEvent() {
   document.getElementById('sideVenue').textContent = event.venue;
   document.getElementById('sideEmoji').textContent = emoji;
   document.title = `${event.name} · TicketHub`;
+  
+  if (event.description) {
+    document.getElementById('movieInfoCard').style.display = 'block';
+    document.getElementById('movieOverview').textContent = event.description;
+    document.getElementById('movieRating').textContent = event.rating ? event.rating.toFixed(1) + ' / 10' : 'N/A';
+    document.getElementById('movieRuntime').textContent = event.runtime ? event.runtime + ' mins' : 'N/A';
+    document.getElementById('movieCast').textContent = event.castMembers || 'Not available';
+  }
+
   loadSeats();
 }
 

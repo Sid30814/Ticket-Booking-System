@@ -41,6 +41,12 @@ public class EventController {
         return ResponseEntity.ok(eventService.getAvailableSeats(id));
     }
 
+    /** GET /api/events/movie/{tmdbId}/showtimes — all showtimes for a movie */
+    @GetMapping("/movie/{tmdbId}/showtimes")
+    public ResponseEntity<List<Event>> getShowtimes(@PathVariable Long tmdbId) {
+        return ResponseEntity.ok(eventService.getShowtimesByTmdbId(tmdbId));
+    }
+
     /** POST /api/events — Admin only */
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")

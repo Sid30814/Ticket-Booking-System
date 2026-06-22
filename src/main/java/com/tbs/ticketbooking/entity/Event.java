@@ -45,6 +45,24 @@ public class Event {
     @Column(nullable = false, length = 30)
     private EventStatus status = EventStatus.ACTIVE;
 
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
+    @Column(name = "cast_members", length = 500)
+    private String castMembers;
+
+    @Column(name = "rating")
+    private Double rating;
+
+    @Column(name = "runtime")
+    private Integer runtime;
+
+    @Column(name = "tmdb_id")
+    private Long tmdbId;
+
+    @Column(name = "release_date", length = 20)
+    private String releaseDate;
+
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @Builder.Default
     @com.fasterxml.jackson.annotation.JsonIgnore
