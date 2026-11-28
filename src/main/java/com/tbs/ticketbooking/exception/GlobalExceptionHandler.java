@@ -3,6 +3,8 @@ package com.tbs.ticketbooking.exception;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -35,6 +37,17 @@ public class GlobalExceptionHandler {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(
             HttpStatus.CONFLICT,
             "Concurrent modification detected. Please retry your request.");
+        pd.setTitle("Concurrency Conflict");
+        pd.setProperty("timestamp", Instant.now());
+        return pd;
+    }
+
+    /** DB row lock could not be obtained in time (heavy contention on the same rows). */
+    @ExceptionHandler({PessimisticLockingFailureException.class, CannotAcquireLockException.class})
+    public ProblemDetail handlePessimisticLock(RuntimeException ex) {
+        log.warn("Row lock conflict: {}", ex.getMessage());
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONFLICT, "These seats are being booked by someone else right now. Please retry.");
         pd.setTitle("Concurrency Conflict");
         pd.setProperty("timestamp", Instant.now());
         return pd;

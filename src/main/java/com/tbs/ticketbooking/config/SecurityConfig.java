@@ -36,6 +36,8 @@ public class SecurityConfig {
                         "/booking-confirmation.html", "/login.html",
                         "/css/**", "/js/**", "/images/**", "/**.html").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                // Authenticated by its HMAC signature, not a JWT
+                .requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/events/**").permitAll()
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")

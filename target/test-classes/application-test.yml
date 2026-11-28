@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:ticketbooking;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    url: jdbc:h2:mem:ticketbooking;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;LOCK_TIMEOUT=10000
     username: sa
     password:
     driver-class-name: org.h2.Driver
@@ -26,8 +26,13 @@ tbs:
 booking:
   reservation:
     ttl-minutes: 1
-  payment:
-    timeout-minutes: 1
+  expiry:
+    scheduler-enabled: false   # tests call expireReservation() directly for determinism
+
+payment:
+  provider: mock
+  mock:
+    secret: test-mock-secret
 
 jwt:
   secret: dGVzdHNlY3JldGtleWZvclRlc3RpbmdQdXJwb3NlczEyMzQ1Ng==

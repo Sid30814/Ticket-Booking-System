@@ -1,3 +1,8 @@
+com\tbs\ticketbooking\integration\LockingConcurrencyTest$Fixture.class
+com\tbs\ticketbooking\service\PaymentSignatureTest.class
 com\tbs\ticketbooking\integration\ConcurrentBookingIntegrationTest.class
+com\tbs\ticketbooking\integration\LockingConcurrencyTest$TaskFactory.class
+com\tbs\ticketbooking\integration\LockingConcurrencyTest.class
 com\tbs\ticketbooking\JwtTokenProviderTest.class
 com\tbs\ticketbooking\service\BookingServiceImplTest.class
+com\tbs\ticketbooking\integration\LockingConcurrencyTest$Outcome.class

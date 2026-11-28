@@ -15,15 +15,36 @@ public interface BookingService {
     BookingDto.BookingResponse reserveSeats(UUID userId, BookingDto.ReservationRequest request);
 
     /**
-     * Confirm payment. Transitions booking PENDING → CONFIRMED.
-     * Fails with GONE if the payment window has expired.
+     * Create (or return the existing) payment-gateway order for a PENDING booking.
+     * The amount comes from the booking, never from the client.
+     */
+    BookingDto.PaymentOrderResponse createPaymentOrder(UUID userId, UUID bookingId);
+
+    /**
+     * Verify the gateway signature and transition PENDING → CONFIRMED.
+     * Idempotent: repeating the same verified payment returns the confirmed booking.
+     * Fails with GONE if the hold expired, PAYMENT_REQUIRED if the signature is invalid.
      */
     BookingDto.BookingResponse confirmPayment(UUID userId, BookingDto.PaymentRequest request);
+
+    /**
+     * Webhook path: gateway reports a captured payment for an order.
+     * Same locking + idempotency as {@link #confirmPayment}.
+     */
+    void confirmPaymentFromWebhook(String orderId, String paymentId);
 
     /**
      * Cancel a booking. Releases seats back to AVAILABLE.
      */
     BookingDto.BookingResponse cancelBooking(UUID userId, UUID bookingId);
+
+    /**
+     * Release the seats of a PENDING booking whose hold has expired.
+     * No-op if the booking was paid/cancelled in the meantime. Used by the scheduler.
+     *
+     * @return true if the booking was expired by this call
+     */
+    boolean expireReservation(UUID bookingId);
 
     /**
      * Get all bookings for the authenticated user.

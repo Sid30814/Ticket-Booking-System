@@ -36,13 +36,25 @@ public class BookingController {
     }
 
     /**
+     * POST /api/bookings/{id}/payment-order
+     * Create the gateway order (amount decided server-side). Idempotent.
+     */
+    @PostMapping("/{id}/payment-order")
+    public ResponseEntity<BookingDto.PaymentOrderResponse> createPaymentOrder(
+            @AuthenticationPrincipal UserDetails principal,
+            @PathVariable UUID id) {
+        UUID userId = resolveUserId(principal);
+        return ResponseEntity.ok(bookingService.createPaymentOrder(userId, id));
+    }
+
+    /**
      * POST /api/bookings/pay
-     * Complete payment for a PENDING booking within the TTL window.
+     * Verify the gateway signature and confirm the booking.
      */
     @PostMapping("/pay")
     public ResponseEntity<BookingDto.BookingResponse> pay(
             @AuthenticationPrincipal UserDetails principal,
-            @RequestBody BookingDto.PaymentRequest request) {
+            @Valid @RequestBody BookingDto.PaymentRequest request) {
         UUID userId = resolveUserId(principal);
         return ResponseEntity.ok(bookingService.confirmPayment(userId, request));
     }

@@ -428,35 +428,90 @@ function openModal() {
 }
 function closeModal() { document.getElementById('confirmModal').classList.remove('show'); }
 
+async function apiPost(path, body) {
+  const res = await fetch(`${API}${path}`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json', 'Authorization': `Bearer ${getToken()}`},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || data.message || `Request failed (${res.status})`);
+  return data;
+}
+
+function loadRazorpayScript() {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('Could not load Razorpay checkout'));
+    document.head.appendChild(s);
+  });
+}
+
+// Resolves with {razorpay_order_id, razorpay_payment_id, razorpay_signature}, or null if the user backs out
+async function runCheckout(order) {
+  if (order.provider === 'razorpay') {
+    await loadRazorpayScript();
+    return new Promise((resolve) => {
+      const rzp = new Razorpay({
+        key: order.keyId,
+        order_id: order.orderId,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'Ticket Booking',
+        description: event.name,
+        handler: resolve,
+        modal: { ondismiss: () => resolve(null) }
+      });
+      rzp.on('payment.failed', (r) => showToast(r.error.description || 'Payment failed, you can retry.', 'error'));
+      rzp.open();
+    });
+  }
+  // Mock gateway (dev): same signed-response contract as Razorpay
+  const amount = (order.amount / 100).toLocaleString('en-IN');
+  if (!confirm(`TEST MODE — simulate payment of ${order.currency} ${amount}?`)) return null;
+  return apiPost('/payments/mock/checkout', {orderId: order.orderId});
+}
+
 async function doBooking() {
-  const token = getToken();
-  if (!token) return;
+  if (!getToken()) return;
   const payBtn = document.getElementById('payBtn');
+  const resetBtn = () => { payBtn.disabled = false; payBtn.innerHTML = '<i class="fas fa-credit-card"></i> Pay & Book'; };
   payBtn.disabled = true; payBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+  let booking;
   try {
-    const res = await fetch(`${API}/bookings/reserve`, {
-      method: 'POST',
-      headers: {'Content-Type':'application/json', 'Authorization': `Bearer ${token}`},
-      body: JSON.stringify({eventId: eventId, seatIds: selectedSeats.map(s => s.id)})
-    });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.message || 'Booking failed');
-    }
-    const booking = await res.json();
+    booking = await apiPost('/bookings/reserve', {eventId: eventId, seatIds: selectedSeats.map(s => s.id)});
     closeModal();
-    // Simulate payment confirmation
-    await fetch(`${API}/bookings/pay`, {
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},
-      body: JSON.stringify({bookingId: booking.id, paymentRef: 'PAY-' + Date.now()})
+
+    const order = await apiPost(`/bookings/${booking.id}/payment-order`);
+    const payment = await runCheckout(order);
+
+    if (!payment) {
+      // User closed checkout: release the hold right away instead of waiting for expiry
+      await fetch(`${API}/bookings/${booking.id}`, {method: 'DELETE', headers: {'Authorization': `Bearer ${getToken()}`}}).catch(() => {});
+      showToast('Payment cancelled. Your seats were released.', 'error');
+      resetBtn();
+      return;
+    }
+
+    const confirmed = await apiPost('/bookings/pay', {
+      bookingId: booking.id,
+      orderId:   payment.razorpay_order_id,
+      paymentId: payment.razorpay_payment_id,
+      signature: payment.razorpay_signature
     });
-    sessionStorage.setItem('lastBooking', JSON.stringify({...booking, eventName: event.name, venue: event.venue, seats: selectedSeats}));
+
+    sessionStorage.setItem('lastBooking', JSON.stringify({
+      ...confirmed, eventName: event.name, venue: event.venue, eventDate: event.eventDate, seats: selectedSeats
+    }));
     window.location.href = 'booking-confirmation.html';
   } catch(err) {
     closeModal();
     showToast(err.message || 'Booking failed. Please try again.', 'error');
-    payBtn.disabled = false; payBtn.innerHTML = '<i class="fas fa-credit-card"></i> Pay & Book';
+    resetBtn();
   }
 }
 

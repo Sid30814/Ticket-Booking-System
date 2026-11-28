@@ -1,68 +1,48 @@
 package com.tbs.ticketbooking.service.impl;
 
-import com.tbs.ticketbooking.entity.Booking;
-import com.tbs.ticketbooking.entity.Seat;
 import com.tbs.ticketbooking.repository.BookingRepository;
-import com.tbs.ticketbooking.repository.SeatRepository;
+import com.tbs.ticketbooking.service.BookingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
- * Scheduled task that runs every minute to release seat holds
- * whose TTL has expired (PENDING bookings past their expiresAt).
+ * Releases seat holds whose TTL has expired (PENDING bookings past expiresAt).
  *
- * This is the server-side guarantee that prevents ghost reservations
- * in case the client never completes payment.
+ * Each booking is expired in its OWN transaction via BookingService, which takes
+ * the booking row lock and re-checks the status. So if a payment lands at the same
+ * moment, exactly one of them wins and seats/counters stay consistent.
+ * Safe to run on several app instances at once for the same reason.
  */
 @Component
 @RequiredArgsConstructor
 @Slf4j
+@ConditionalOnProperty(name = "booking.expiry.scheduler-enabled", havingValue = "true", matchIfMissing = true)
 public class BookingExpiryScheduler {
 
     private final BookingRepository bookingRepository;
-    private final SeatRepository    seatRepository;
+    private final BookingService    bookingService;
 
-    @Scheduled(fixedRate = 60_000)  // Every 60 seconds
-    @Transactional
+    @Scheduled(fixedRateString = "${booking.expiry.interval-ms:60000}")
     public void releaseExpiredReservations() {
-        List<Booking> expired = bookingRepository.findExpiredPendingBookings(Instant.now());
-        if (expired.isEmpty()) return;
+        List<UUID> candidates = bookingRepository.findExpiredPendingBookingIds(Instant.now());
+        if (candidates.isEmpty()) return;
 
-        log.info("Releasing {} expired reservation(s)", expired.size());
-
-        for (Booking booking : expired) {
-            // Return all RESERVED seats to AVAILABLE
-            List<Seat> seatsToRelease = booking.getSeats().stream()
-                .filter(s -> s.getStatus() == Seat.SeatStatus.RESERVED)
-                .peek(s -> s.setStatus(Seat.SeatStatus.AVAILABLE))
-                .collect(Collectors.toList());
-
-            if (!seatsToRelease.isEmpty()) {
-                seatRepository.saveAll(seatsToRelease);
-
-                // Restore event available count
-                var event = booking.getEvent();
-                event.setAvailableSeats(event.getAvailableSeats() + seatsToRelease.size());
-                if (event.getStatus() == com.tbs.ticketbooking.entity.Event.EventStatus.SOLD_OUT) {
-                    event.setStatus(com.tbs.ticketbooking.entity.Event.EventStatus.ACTIVE);
-                }
+        int expired = 0;
+        for (UUID id : candidates) {
+            try {
+                if (bookingService.expireReservation(id)) expired++;
+            } catch (Exception e) {
+                // One bad row must not stop the rest; it will be retried next run
+                log.warn("Failed to expire booking {}: {}", id, e.getMessage());
             }
-
-            booking.setStatus(Booking.BookingStatus.CANCELLED);
-            booking.setCancelledAt(Instant.now());
         }
-
-        List<UUID> expiredIds = expired.stream().map(Booking::getId).toList();
-        bookingRepository.bulkUpdateStatus(expiredIds, Booking.BookingStatus.CANCELLED, Instant.now());
-
-        log.info("Expired seat holds released for booking IDs: {}", expiredIds);
+        log.info("Expiry run: {} candidate(s), {} expired", candidates.size(), expired);
     }
 }

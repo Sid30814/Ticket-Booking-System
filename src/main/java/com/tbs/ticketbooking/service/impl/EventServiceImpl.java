@@ -36,7 +36,7 @@ public class EventServiceImpl {
     }
 
     @Transactional(readOnly = true)
-    public List<Event> getAvailableSeats(UUID eventId) {
+    public List<Seat> getAvailableSeats(UUID eventId) {
         getEventById(eventId); // validates event exists
         return seatRepository.findByEventIdAndStatus(eventId, Seat.SeatStatus.AVAILABLE);
     }

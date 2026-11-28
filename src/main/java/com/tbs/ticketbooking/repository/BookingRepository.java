@@ -4,10 +4,11 @@ import com.tbs.ticketbooking.entity.Booking;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import jakarta.persistence.LockModeType;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,16 +23,22 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     Optional<Booking> findByIdAndUserId(UUID id, UUID userId);
 
     /**
-     * Find all PENDING bookings whose TTL has expired — used by the scheduler
-     * to release seat holds automatically.
+     * Row-level write lock on a single booking (SELECT … FOR UPDATE).
+     * Every state transition (pay, cancel, expire, webhook) goes through this,
+     * so two transitions on the same booking are strictly serialized.
      */
-    @Query("SELECT b FROM Booking b WHERE b.status = 'PENDING' AND b.expiresAt < :now")
-    List<Booking> findExpiredPendingBookings(@Param("now") Instant now);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Booking b WHERE b.id = :id")
+    Optional<Booking> findByIdForUpdate(@Param("id") UUID id);
 
-    @Modifying
-    @Query("UPDATE Booking b SET b.status = :status, b.cancelledAt = :now " +
-           "WHERE b.id IN :ids")
-    int bulkUpdateStatus(@Param("ids") List<UUID> ids,
-                         @Param("status") Booking.BookingStatus status,
-                         @Param("now") Instant now);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Booking b WHERE b.paymentOrderId = :orderId")
+    Optional<Booking> findByPaymentOrderIdForUpdate(@Param("orderId") String orderId);
+
+    /**
+     * IDs of PENDING bookings whose hold has expired. The scheduler then expires
+     * each one in its own locked transaction (status is re-checked under lock).
+     */
+    @Query("SELECT b.id FROM Booking b WHERE b.status = 'PENDING' AND b.expiresAt < :now")
+    List<UUID> findExpiredPendingBookingIds(@Param("now") Instant now);
 }

@@ -47,9 +47,20 @@ jwt:
 
 booking:
   reservation:
-    ttl-minutes: 10          # Seat hold TTL before auto-release
-  payment:
-    timeout-minutes: 5       # Payment must complete within 5 min
+    ttl-minutes: 10          # Seat hold TTL; payment must complete inside it
+  expiry:
+    scheduler-enabled: true
+    interval-ms: 60000       # How often expired holds are released
+
+payment:
+  # mock     → local simulated checkout, no keys needed (dev only!)
+  # razorpay → real Razorpay Orders API; use rzp_test_… keys for test mode
+  provider: ${PAYMENT_PROVIDER:mock}
+  currency: INR
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
 
 management:
   endpoints:

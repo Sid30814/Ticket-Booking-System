@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Integration tests for the concurrent seat reservation system.
  *
- * Tests run against local PostgreSQL + Redis services.
+ * Runs against the "test" profile: H2 (PostgreSQL mode) + in-JVM mock Redis lock.
  * Key scenarios:
  *  1. Happy-path reservation → payment confirmation
  *  2. Double-booking prevention under concurrent load (30 threads, 1 seat)
@@ -42,6 +42,7 @@ class ConcurrentBookingIntegrationTest {
     @Autowired BookingRepository bookingRepository;
     @Autowired PasswordEncoder   passwordEncoder;
     @Autowired RedissonClient    redissonClient;
+    @Autowired com.tbs.ticketbooking.service.payment.MockPaymentGateway mockGateway;
 
     // Shared test state
     private static UUID testEventId;
@@ -115,10 +116,14 @@ class ConcurrentBookingIntegrationTest {
         assertThat(reservation.getExpiresAt()).isAfter(Instant.now());
         assertThat(reservation.getSeats()).hasSize(1);
 
-        // Confirm payment
+        // Create gateway order, simulate checkout, confirm with the signed result
+        var order = bookingService.createPaymentOrder(testUserId, reservation.getId());
+        var paid  = mockGateway.simulateSuccessfulPayment(order.getOrderId());
         BookingDto.PaymentRequest payReq = new BookingDto.PaymentRequest();
         payReq.setBookingId(reservation.getId());
-        payReq.setPaymentRef("PAY-TEST-001");
+        payReq.setOrderId(paid.razorpay_order_id());
+        payReq.setPaymentId(paid.razorpay_payment_id());
+        payReq.setSignature(paid.razorpay_signature());
 
         BookingDto.BookingResponse confirmed = bookingService.confirmPayment(testUserId, payReq);
         assertThat(confirmed.getStatus()).isEqualTo("CONFIRMED");

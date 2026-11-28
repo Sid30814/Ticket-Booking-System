@@ -35,8 +35,21 @@ public class Booking {
     @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
 
+    /** Gateway payment id (e.g. Razorpay pay_xxx) once payment is verified. */
     @Column(name = "payment_ref", length = 100)
     private String paymentRef;
+
+    /** Gateway order id (e.g. Razorpay order_xxx) created server-side for this booking. */
+    @Column(name = "payment_order_id", length = 100, unique = true)
+    private String paymentOrderId;
+
+    /**
+     * Optimistic lock on the booking itself — together with the row lock taken
+     * in BookingRepository.findByIdForUpdate this guarantees a booking can only
+     * change state once (no double confirm, no confirm-after-expiry).
+     */
+    @Version
+    private Long version;
 
     /** Seat hold expires – scheduler releases these seats back to AVAILABLE */
     @Column(name = "expires_at")

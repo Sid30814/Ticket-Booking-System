@@ -22,7 +22,9 @@ public interface SeatRepository extends JpaRepository<Seat, UUID> {
      * critical section to prevent concurrent modifications at the DB row level.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT s FROM Seat s WHERE s.id IN :ids")
+    // ORDER BY id → every transaction locks rows in the same order (no deadlocks
+    // when two requests ask for overlapping seat sets like [A1,A2] and [A2,A1]).
+    @Query("SELECT s FROM Seat s WHERE s.id IN :ids ORDER BY s.id")
     List<Seat> findByIdsWithLock(@Param("ids") List<UUID> ids);
 
     @Modifying
